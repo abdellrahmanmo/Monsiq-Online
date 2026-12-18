@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { loadPdf, renderPageToCanvas } from "../lib/pdf";
+import {
+  downloadProjectPdf,
+  updateProjectSnap,
+  uploadProjectPdf,
+  type ProjectRow,
+} from "../lib/projects";
+import { supabase } from "../lib/supabase";
+
+export default function Project() {
+  const { id } = useParams<{ id: string }>();
+  const [project, setProject] = useState<ProjectRow | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [status, setStatus] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
+
+  const loadProject = useCallback(async () => {
+    if (!id) return;
+    const { data, error } = await supabase.from("projects").select("*").eq("id", id).single();
+    if (error) {
+      setStatus("مقدرناش نجيب المشروع: " + error.message);
+      return;
+    }
+    const row = data as ProjectRow;
+    setProject(row);
+    setSelected(new Set(row.snap?.selectedPages ?? []));
+
+    if (row.pdf_path) {
+      setStatus("بيحمّل الـPDF المحفوظ…");
+      const { data: blob, error: dlErr } = await downloadProjectPdf(row.pdf_path);
+      if (dlErr || !blob) {
+        setStatus("مقدرناش نجيب الملف المحفوظ: " + (dlErr ?? ""));
+        return;
+      }
+      const bytes = await blob.arrayBuffer();
+      const doc = await loadPdf(bytes);
+      setPdfDoc(doc);
+      setStatus("");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadProject();
+  }, [loadProject]);
+
+  useEffect(() => {
+    if (!pdfDoc) return;
+    (async () => {
+      for (let p = 1; p <= pdfDoc.numPages; p++) {
+        const canvas = canvasRefs.current.get(p);
+        if (!canvas) continue;
+        try {
+          const rendered = await renderPageToCanvas(pdfDoc, p, 320);
+          canvas.width = rendered.width;
+          canvas.height = rendered.height;
+          const ctx = canvas.getContext("2d");
+          ctx?.drawImage(rendered, 0, 0);
+        } catch (e) {
+          console.error("page render failed", p, e);
+        }
+      }
+    })();
+  }, [pdfDoc]);
+
+  async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !project) return;
+    setBusy(true);
+    setStatus("بيترفع الملف…");
+
+    const { path, error } = await uploadProjectPdf(project.id, file);
+    if (error || !path) {
+      setStatus("الرفع فشل: " + (error ?? ""));
+      setBusy(false);
+      return;
+    }
+
+    const bytes = await file.arrayBuffer();
+    const doc = await loadPdf(bytes.slice(0));
+    setPdfDoc(doc);
+
+    const { error: saveErr } = await updateProjectSnap(
+      project.id,
+      { selectedPages: [], numPages: doc.numPages },
+      path
+    );
+    if (saveErr) setStatus("اترفع بس مانفعش يتحفظ في المشروع: " + saveErr);
+    else setStatus("اترفع وبقى جزء من المشروع.");
+    setBusy(false);
+  }
+
+  function toggle(page: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(page)) next.delete(page);
+      else next.add(page);
+      return next;
+    });
+  }
+
+  async function onSave() {
+    if (!project) return;
+    setBusy(true);
+    setStatus("بيتحفظ…");
+    const { error } = await updateProjectSnap(project.id, {
+      selectedPages: Array.from(selected).sort((a, b) => a - b),
+      numPages: pdfDoc?.numPages ?? 0,
+    });
+    setBusy(false);
+    setStatus(error ? "الحفظ فشل: " + error : "اتحفظ في حسابك على Supabase.");
+  }
+
+  if (!project) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-slate-500" dir="rtl">
+        {status || "بيحمّل…"}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50" dir="rtl">
+      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+        <div className="flex items-center gap-3">
+          <Link to="/" className="text-sky-600 hover:underline">
+            ← المشاريع
+          </Link>
+          <h1 className="font-semibold text-slate-800">{project.name}</h1>
+        </div>
+        <button
+          onClick={onSave}
+          disabled={busy}
+          className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+        >
+          احفظ
+        </button>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 py-8">
+        {status && <p className="mb-4 text-sm text-slate-600">{status}</p>}
+
+        {!pdfDoc && (
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-12 text-slate-500 hover:border-sky-400">
+            <span className="mb-2 font-medium">ارفع ملف PDF</span>
+            <span className="text-sm text-slate-400">هيترفع لحسابك على Supabase ويتربط بالمشروع ده</span>
+            <input type="file" accept="application/pdf" className="hidden" onChange={onUpload} />
+          </label>
+        )}
+
+        {pdfDoc && (
+          <>
+            <p className="mb-4 text-sm text-slate-500">
+              اختار الصفحات اللي عايزها في المذكرة ({selected.size} من {pdfDoc.numPages})
+            </p>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+              {Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => toggle(p)}
+                  className={`rounded-lg border-2 bg-white p-2 transition ${
+                    selected.has(p) ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"
+                  }`}
+                >
+                  <canvas
+                    ref={(el) => {
+                      if (el) canvasRefs.current.set(p, el);
+                    }}
+                    className="w-full rounded"
+                  />
+                  <span className="mt-1 block text-xs text-slate-500">صفحة {p}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
