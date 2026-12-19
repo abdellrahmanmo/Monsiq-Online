@@ -4,7 +4,14 @@ export type ProjectSnap = {
   selectedPages: number[];
   numPages: number;
   accent?: string;
+  template?: "banner" | "stripe" | "frame";
 };
+
+export const TEMPLATE_PRESETS: { id: "banner" | "stripe" | "frame"; name: string }[] = [
+  { id: "banner", name: "شريط ملوّن" },
+  { id: "stripe", name: "خط جانبي" },
+  { id: "frame", name: "إطار متوسّط" },
+];
 
 export const ACCENT_PRESETS = [
   { name: "سماوي", value: "#0284c7" },

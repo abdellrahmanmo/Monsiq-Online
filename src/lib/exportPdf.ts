@@ -30,13 +30,16 @@ function rtl(text: string): string {
  * with a thin footer bar (page number + the project name) so the exported
  * file is never just the raw source pages with nothing added.
  */
+export type CoverTemplate = "banner" | "stripe" | "frame";
+
 export async function buildExportPdf(opts: {
   sourceBytes: ArrayBuffer;
   selectedPages: number[]; // 1-indexed, in the order they should appear
   title: string;
   accentHex: string;
+  template?: CoverTemplate;
 }): Promise<Uint8Array> {
-  const { sourceBytes, selectedPages, title, accentHex } = opts;
+  const { sourceBytes, selectedPages, title, accentHex, template = "banner" } = opts;
   if (selectedPages.length === 0) throw new Error("لازم تختار صفحة واحدة على الأقل قبل التصدير");
 
   const srcDoc = await PDFDocument.load(sourceBytes);
@@ -47,35 +50,36 @@ export async function buildExportPdf(opts: {
   const font = await outDoc.embedFont(fontBytes);
   const accent = hexToRgb(accentHex);
 
-  // Cover page
+  // Cover page — layout mirrors the three on-screen header templates.
   const cover = outDoc.addPage([595.28, 841.89]); // A4
   const { width, height } = cover.getSize();
-  cover.drawRectangle({ x: 0, y: height - 140, width, height: 140, color: accent });
-  const titleText = rtl(title || "مذكرة");
-  const titleWidth = font.widthOfTextAtSize(titleText, 28);
-  cover.drawText(titleText, {
-    x: width - 40 - titleWidth,
-    y: height - 90,
-    size: 28,
-    font,
-    color: rgb(1, 1, 1),
-  });
-  const countText = rtl(`عدد الصفحات: ${selectedPages.length}`);
-  cover.drawText(countText, {
-    x: width - 40 - font.widthOfTextAtSize(countText, 14),
-    y: height - 180,
-    size: 14,
-    font,
-    color: rgb(0.2, 0.2, 0.2),
-  });
-  const madeByText = rtl("أُنشئت بواسطة منسّق — Monsiq");
-  cover.drawText(madeByText, {
-    x: width - 40 - font.widthOfTextAtSize(madeByText, 10),
-    y: 40,
-    size: 10,
-    font,
-    color: rgb(0.5, 0.5, 0.5),
-  });
+
+  function rightAligned(text: string, y: number, size: number, color = rgb(0.15, 0.15, 0.15)) {
+    const t = rtl(text);
+    cover.drawText(t, { x: width - 40 - font.widthOfTextAtSize(t, size), y, size, font, color });
+  }
+  function centered(text: string, y: number, size: number, color = rgb(0.15, 0.15, 0.15)) {
+    const t = rtl(text);
+    const w = font.widthOfTextAtSize(t, size);
+    cover.drawText(t, { x: (width - w) / 2, y, size, font, color });
+  }
+
+  if (template === "stripe") {
+    cover.drawRectangle({ x: width - 14, y: 0, width: 14, height, color: accent });
+    rightAligned(title || "مذكرة", height - 100, 30, accent);
+    rightAligned(`عدد الصفحات: ${selectedPages.length}`, height - 140, 14);
+  } else if (template === "frame") {
+    cover.drawRectangle({ x: 24, y: 24, width: width - 48, height: height - 48, borderColor: accent, borderWidth: 3, color: rgb(1, 1, 1) });
+    centered(title || "مذكرة", height - 160, 30, accent);
+    centered(`عدد الصفحات: ${selectedPages.length}`, height - 200, 14);
+  } else {
+    // "banner"
+    cover.drawRectangle({ x: 0, y: height - 140, width, height: 140, color: accent });
+    rightAligned(title || "مذكرة", height - 90, 28, rgb(1, 1, 1));
+    rightAligned(`عدد الصفحات: ${selectedPages.length}`, height - 180, 14);
+  }
+
+  rightAligned("أُنشئت بواسطة منسّق — Monsiq", 40, 10, rgb(0.5, 0.5, 0.5));
 
   // Copy the selected source pages in the chosen order, each with a footer.
   const copied = await outDoc.copyPages(

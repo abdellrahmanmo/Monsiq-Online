@@ -4,13 +4,14 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { loadPdf, renderPageToCanvas } from "../lib/pdf";
 import {
   ACCENT_PRESETS,
+  TEMPLATE_PRESETS,
   downloadProjectPdf,
   updateProjectSnap,
   uploadProjectPdf,
   type ProjectRow,
 } from "../lib/projects";
 import { supabase } from "../lib/supabase";
-import { WorksheetHeader, WorksheetFooter } from "../components/WorksheetHeader";
+import { WorksheetHeader, WorksheetFooter, type TemplateId } from "../components/WorksheetHeader";
 import { buildExportPdf, downloadPdfBytes } from "../lib/exportPdf";
 
 export default function Project() {
@@ -19,6 +20,7 @@ export default function Project() {
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [accent, setAccent] = useState<string>(ACCENT_PRESETS[0].value);
+  const [template, setTemplate] = useState<TemplateId>("banner");
   const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
   const [exporting, setExporting] = useState(false);
   const [status, setStatus] = useState<string>("");
@@ -36,6 +38,7 @@ export default function Project() {
     setProject(row);
     setSelected(new Set(row.snap?.selectedPages ?? []));
     setAccent(row.snap?.accent ?? ACCENT_PRESETS[0].value);
+    setTemplate(row.snap?.template ?? "banner");
 
     if (row.pdf_path) {
       setStatus("بيحمّل الـPDF المحفوظ…");
@@ -120,6 +123,7 @@ export default function Project() {
       selectedPages: Array.from(selected).sort((a, b) => a - b),
       numPages: pdfDoc?.numPages ?? 0,
       accent,
+      template,
     });
     setBusy(false);
     setStatus(error ? "الحفظ فشل: " + error : "اتحفظ في حسابك على Supabase.");
@@ -135,6 +139,7 @@ export default function Project() {
         selectedPages: Array.from(selected).sort((a, b) => a - b),
         title: project?.name ?? "مذكرة",
         accentHex: accent,
+        template,
       });
       downloadPdfBytes(bytes, project?.name ?? "مذكرة");
       setStatus("اتصدّر ونزل على جهازك.");
@@ -195,7 +200,7 @@ export default function Project() {
 
         {pdfDoc && (
           <>
-            <div className="mb-4 flex items-center gap-2">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="text-sm text-slate-500">لون المذكرة:</span>
               {ACCENT_PRESETS.map((p) => (
                 <button
@@ -209,10 +214,26 @@ export default function Project() {
                 />
               ))}
             </div>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-slate-500">شكل الغلاف:</span>
+              {TEMPLATE_PRESETS.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTemplate(t.id)}
+                  className={`rounded-full border px-3 py-1 text-xs transition ${
+                    template === t.id
+                      ? "border-sky-500 bg-sky-50 text-sky-700"
+                      : "border-slate-300 text-slate-500"
+                  }`}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
 
             {selected.size > 0 && (
               <div className="mb-6 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
-                <WorksheetHeader title={project.name} subject="مراجعة نهائية" accent={accent} />
+                <WorksheetHeader title={project.name} subject="مراجعة نهائية" accent={accent} template={template} />
                 <div className="bg-white p-4 text-sm text-slate-600">
                   معاينة شكل ورقة المذكرة النهائية — {selected.size} صفحة مُختارة
                 </div>
