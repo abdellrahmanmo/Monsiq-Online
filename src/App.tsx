@@ -6,6 +6,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import Project from "./pages/Project";
 import QuestionBank from "./pages/QuestionBank";
+import ImageCleanup from "./pages/ImageCleanup";
 
 export default function App() {
   return (
@@ -35,6 +36,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <QuestionBank />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/image-cleanup"
+            element={
+              <ProtectedRoute>
+                <ImageCleanup />
               </ProtectedRoute>
             }
           />
