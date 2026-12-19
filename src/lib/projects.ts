@@ -3,7 +3,16 @@ import { supabase } from "./supabase";
 export type ProjectSnap = {
   selectedPages: number[];
   numPages: number;
+  accent?: string;
 };
+
+export const ACCENT_PRESETS = [
+  { name: "سماوي", value: "#0284c7" },
+  { name: "أخضر", value: "#059669" },
+  { name: "بنفسجي", value: "#7c3aed" },
+  { name: "برتقالي", value: "#ea580c" },
+  { name: "كحلي", value: "#1e3a8a" },
+];
 
 export type ProjectRow = {
   id: string;

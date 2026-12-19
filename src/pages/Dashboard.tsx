@@ -38,6 +38,9 @@ export default function Dashboard() {
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
         <h1 className="text-xl font-bold text-slate-800">منسق</h1>
         <div className="flex items-center gap-4 text-sm text-slate-500">
+          <Link to="/questions" className="font-medium text-sky-600 hover:underline">
+            بنك الأسئلة
+          </Link>
           <span>{user?.email}</span>
           <button onClick={() => signOut()} className="text-red-600 hover:underline">
             خروج

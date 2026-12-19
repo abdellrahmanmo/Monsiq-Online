@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { loadPdf, renderPageToCanvas } from "../lib/pdf";
 import {
+  ACCENT_PRESETS,
   downloadProjectPdf,
   updateProjectSnap,
   uploadProjectPdf,
@@ -16,6 +17,7 @@ export default function Project() {
   const [project, setProject] = useState<ProjectRow | null>(null);
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [accent, setAccent] = useState<string>(ACCENT_PRESETS[0].value);
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
@@ -30,6 +32,7 @@ export default function Project() {
     const row = data as ProjectRow;
     setProject(row);
     setSelected(new Set(row.snap?.selectedPages ?? []));
+    setAccent(row.snap?.accent ?? ACCENT_PRESETS[0].value);
 
     if (row.pdf_path) {
       setStatus("بيحمّل الـPDF المحفوظ…");
@@ -111,6 +114,7 @@ export default function Project() {
     const { error } = await updateProjectSnap(project.id, {
       selectedPages: Array.from(selected).sort((a, b) => a - b),
       numPages: pdfDoc?.numPages ?? 0,
+      accent,
     });
     setBusy(false);
     setStatus(error ? "الحفظ فشل: " + error : "اتحفظ في حسابك على Supabase.");
@@ -155,9 +159,24 @@ export default function Project() {
 
         {pdfDoc && (
           <>
+            <div className="mb-4 flex items-center gap-2">
+              <span className="text-sm text-slate-500">لون المذكرة:</span>
+              {ACCENT_PRESETS.map((p) => (
+                <button
+                  key={p.value}
+                  title={p.name}
+                  onClick={() => setAccent(p.value)}
+                  className={`h-7 w-7 rounded-full ring-2 transition ${
+                    accent === p.value ? "ring-slate-700" : "ring-transparent"
+                  }`}
+                  style={{ background: p.value }}
+                />
+              ))}
+            </div>
+
             {selected.size > 0 && (
               <div className="mb-6 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
-                <WorksheetHeader title={project.name} subject="مراجعة نهائية" />
+                <WorksheetHeader title={project.name} subject="مراجعة نهائية" accent={accent} />
                 <div className="bg-white p-4 text-sm text-slate-600">
                   معاينة شكل ورقة المذكرة النهائية — {selected.size} صفحة مُختارة
                 </div>
