@@ -13,6 +13,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { WorksheetHeader, WorksheetFooter, type TemplateId } from "../components/WorksheetHeader";
 import { buildExportPdf, downloadPdfBytes } from "../lib/exportPdf";
+import { ocrCanvas } from "../lib/ocr";
 
 export default function Project() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +24,41 @@ export default function Project() {
   const [template, setTemplate] = useState<TemplateId>("banner");
   const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [search, setSearch] = useState("");
+  const [ocrText, setOcrText] = useState<Map<number, string>>(new Map());
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState(0);
+
+  async function onSearch() {
+    if (!pdfDoc || !search.trim()) return;
+    setOcrBusy(true);
+    setOcrProgress(0);
+    const next = new Map(ocrText);
+    const toScan = Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).filter((p) => !next.has(p));
+    for (let i = 0; i < toScan.length; i++) {
+      const p = toScan[i];
+      const canvas = canvasRefs.current.get(p);
+      if (!canvas) continue;
+      try {
+        const text = await ocrCanvas(canvas);
+        next.set(p, text);
+      } catch (e) {
+        console.error("ocr failed on page", p, e);
+        next.set(p, "");
+      }
+      setOcrProgress(Math.round(((i + 1) / toScan.length) * 100));
+    }
+    setOcrText(new Map(next));
+    setOcrBusy(false);
+  }
+
+  const matchingPages = new Set(
+    search.trim()
+      ? Array.from(ocrText.entries())
+          .filter(([, text]) => text.toLowerCase().includes(search.trim().toLowerCase()))
+          .map(([p]) => p)
+      : []
+  );
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
@@ -240,6 +276,25 @@ export default function Project() {
                 <WorksheetFooter page={1} total={Math.max(1, Math.ceil(selected.size / 4))} />
               </div>
             )}
+            <div className="mb-4 flex items-center gap-2">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="دوّر داخل كلام الصفحات (OCR عند الطلب بس)…"
+                className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <button
+                onClick={onSearch}
+                disabled={ocrBusy || !search.trim()}
+                className="shrink-0 rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {ocrBusy ? `بيقرا… ${ocrProgress}%` : "دوّر"}
+              </button>
+              {search.trim() && !ocrBusy && (
+                <span className="text-xs text-slate-500">{matchingPages.size} صفحة فيها الكلمة</span>
+              )}
+            </div>
+
             <p className="mb-4 text-sm text-slate-500">
               اختار الصفحات اللي عايزها في المذكرة ({selected.size} من {pdfDoc.numPages})
             </p>
@@ -248,10 +303,15 @@ export default function Project() {
                 <button
                   key={p}
                   onClick={() => toggle(p)}
-                  className={`rounded-lg border-2 bg-white p-2 transition ${
+                  className={`relative rounded-lg border-2 bg-white p-2 transition ${
                     selected.has(p) ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"
-                  }`}
+                  } ${matchingPages.has(p) ? "outline outline-2 outline-amber-400" : ""}`}
                 >
+                  {matchingPages.has(p) && (
+                    <span className="absolute -top-2 -right-2 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      ✓
+                    </span>
+                  )}
                   <canvas
                     ref={(el) => {
                       if (el) canvasRefs.current.set(p, el);
