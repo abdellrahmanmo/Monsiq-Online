@@ -14,12 +14,16 @@ import { supabase } from "../lib/supabase";
 import { WorksheetHeader, WorksheetFooter, type TemplateId } from "../components/WorksheetHeader";
 import { buildExportPdf, downloadPdfBytes } from "../lib/exportPdf";
 import { ocrCanvas } from "../lib/ocr";
+import { detectQuestionSplits } from "../lib/questionDetect";
 
 export default function Project() {
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectRow | null>(null);
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  // The order of this array IS the final page order in the exported PDF —
+  // not re-sorted — so dragging a chip to reorder it actually changes output.
+  const [selectedOrder, setSelectedOrder] = useState<number[]>([]);
+  const dragIndex = useRef<number | null>(null);
   const [accent, setAccent] = useState<string>(ACCENT_PRESETS[0].value);
   const [template, setTemplate] = useState<TemplateId>("banner");
   const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
@@ -28,6 +32,7 @@ export default function Project() {
   const [ocrText, setOcrText] = useState<Map<number, string>>(new Map());
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrProgress, setOcrProgress] = useState(0);
+  const [questionSplits, setQuestionSplits] = useState<Map<number, number[]>>(new Map());
 
   async function onSearch() {
     if (!pdfDoc || !search.trim()) return;
@@ -72,7 +77,7 @@ export default function Project() {
     }
     const row = data as ProjectRow;
     setProject(row);
-    setSelected(new Set(row.snap?.selectedPages ?? []));
+    setSelectedOrder(row.snap?.selectedPages ?? []);
     setAccent(row.snap?.accent ?? ACCENT_PRESETS[0].value);
     setTemplate(row.snap?.template ?? "banner");
 
@@ -98,6 +103,7 @@ export default function Project() {
   useEffect(() => {
     if (!pdfDoc) return;
     (async () => {
+      const splits = new Map<number, number[]>();
       for (let p = 1; p <= pdfDoc.numPages; p++) {
         const canvas = canvasRefs.current.get(p);
         if (!canvas) continue;
@@ -107,10 +113,12 @@ export default function Project() {
           canvas.height = rendered.height;
           const ctx = canvas.getContext("2d");
           ctx?.drawImage(rendered, 0, 0);
+          splits.set(p, detectQuestionSplits(canvas));
         } catch (e) {
           console.error("page render failed", p, e);
         }
       }
+      setQuestionSplits(splits);
     })();
   }, [pdfDoc]);
 
@@ -143,10 +151,16 @@ export default function Project() {
   }
 
   function toggle(page: number) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(page)) next.delete(page);
-      else next.add(page);
+    setSelectedOrder((prev) =>
+      prev.includes(page) ? prev.filter((p) => p !== page) : [...prev, page]
+    );
+  }
+
+  function reorder(from: number, to: number) {
+    setSelectedOrder((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
       return next;
     });
   }
@@ -156,7 +170,7 @@ export default function Project() {
     setBusy(true);
     setStatus("بيتحفظ…");
     const { error } = await updateProjectSnap(project.id, {
-      selectedPages: Array.from(selected).sort((a, b) => a - b),
+      selectedPages: selectedOrder,
       numPages: pdfDoc?.numPages ?? 0,
       accent,
       template,
@@ -172,7 +186,7 @@ export default function Project() {
     try {
       const bytes = await buildExportPdf({
         sourceBytes: pdfBytes,
-        selectedPages: Array.from(selected).sort((a, b) => a - b),
+        selectedPages: selectedOrder,
         title: project?.name ?? "مذكرة",
         accentHex: accent,
         template,
@@ -204,7 +218,7 @@ export default function Project() {
           <h1 className="font-semibold text-slate-800">{project.name}</h1>
         </div>
         <div className="flex items-center gap-2">
-          {pdfBytes && selected.size > 0 && (
+          {pdfBytes && selectedOrder.length > 0 && (
             <button
               onClick={onExport}
               disabled={exporting}
@@ -267,13 +281,13 @@ export default function Project() {
               ))}
             </div>
 
-            {selected.size > 0 && (
+            {selectedOrder.length > 0 && (
               <div className="mb-6 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
                 <WorksheetHeader title={project.name} subject="مراجعة نهائية" accent={accent} template={template} />
                 <div className="bg-white p-4 text-sm text-slate-600">
-                  معاينة شكل ورقة المذكرة النهائية — {selected.size} صفحة مُختارة
+                  معاينة شكل ورقة المذكرة النهائية — {selectedOrder.length} صفحة مُختارة
                 </div>
-                <WorksheetFooter page={1} total={Math.max(1, Math.ceil(selected.size / 4))} />
+                <WorksheetFooter page={1} total={Math.max(1, Math.ceil(selectedOrder.length / 4))} />
               </div>
             )}
             <div className="mb-4 flex items-center gap-2">
@@ -295,16 +309,38 @@ export default function Project() {
               )}
             </div>
 
-            <p className="mb-4 text-sm text-slate-500">
-              اختار الصفحات اللي عايزها في المذكرة ({selected.size} من {pdfDoc.numPages})
+            <p className="mb-2 text-sm text-slate-500">
+              اختار الصفحات اللي عايزها في المذكرة ({selectedOrder.length} من {pdfDoc.numPages})
             </p>
+
+            {selectedOrder.length > 1 && (
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 ring-1 ring-slate-200">
+                <span className="text-xs text-slate-400">اسحب لإعادة الترتيب:</span>
+                {selectedOrder.map((p, i) => (
+                  <div
+                    key={p}
+                    draggable
+                    onDragStart={() => (dragIndex.current = i)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragIndex.current !== null && dragIndex.current !== i) reorder(dragIndex.current, i);
+                      dragIndex.current = null;
+                    }}
+                    className="cursor-move select-none rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700"
+                  >
+                    {i + 1}. صفحة {p}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
               {Array.from({ length: pdfDoc.numPages }, (_, i) => i + 1).map((p) => (
                 <button
                   key={p}
                   onClick={() => toggle(p)}
                   className={`relative rounded-lg border-2 bg-white p-2 transition ${
-                    selected.has(p) ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"
+                    selectedOrder.includes(p) ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"
                   } ${matchingPages.has(p) ? "outline outline-2 outline-amber-400" : ""}`}
                 >
                   {matchingPages.has(p) && (
@@ -312,13 +348,31 @@ export default function Project() {
                       ✓
                     </span>
                   )}
-                  <canvas
-                    ref={(el) => {
-                      if (el) canvasRefs.current.set(p, el);
-                    }}
-                    className="w-full rounded"
-                  />
-                  <span className="mt-1 block text-xs text-slate-500">صفحة {p}</span>
+                  <div className="relative">
+                    <canvas
+                      ref={(el) => {
+                        if (el) canvasRefs.current.set(p, el);
+                      }}
+                      className="w-full rounded"
+                    />
+                    {(questionSplits.get(p) ?? []).map((y, idx) => {
+                      const canvas = canvasRefs.current.get(p);
+                      const pct = canvas ? (y / canvas.height) * 100 : 0;
+                      return (
+                        <div
+                          key={idx}
+                          className="pointer-events-none absolute right-0 left-0 border-t-2 border-dashed border-emerald-500"
+                          style={{ top: `${pct}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    صفحة {p}
+                    {(questionSplits.get(p)?.length ?? 0) > 0 && (
+                      <> · {(questionSplits.get(p)?.length ?? 0) + 1} سؤال مُقترَح</>
+                    )}
+                  </span>
                 </button>
               ))}
             </div>
