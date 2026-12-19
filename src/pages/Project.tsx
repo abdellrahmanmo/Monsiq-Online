@@ -11,6 +11,7 @@ import {
 } from "../lib/projects";
 import { supabase } from "../lib/supabase";
 import { WorksheetHeader, WorksheetFooter } from "../components/WorksheetHeader";
+import { buildExportPdf, downloadPdfBytes } from "../lib/exportPdf";
 
 export default function Project() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +19,8 @@ export default function Project() {
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [accent, setAccent] = useState<string>(ACCENT_PRESETS[0].value);
+  const [pdfBytes, setPdfBytes] = useState<ArrayBuffer | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [status, setStatus] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
@@ -42,6 +45,7 @@ export default function Project() {
         return;
       }
       const bytes = await blob.arrayBuffer();
+      setPdfBytes(bytes.slice(0));
       const doc = await loadPdf(bytes);
       setPdfDoc(doc);
       setStatus("");
@@ -85,6 +89,7 @@ export default function Project() {
     }
 
     const bytes = await file.arrayBuffer();
+    setPdfBytes(bytes.slice(0));
     const doc = await loadPdf(bytes.slice(0));
     setPdfDoc(doc);
 
@@ -120,6 +125,26 @@ export default function Project() {
     setStatus(error ? "الحفظ فشل: " + error : "اتحفظ في حسابك على Supabase.");
   }
 
+  async function onExport() {
+    if (!pdfBytes) return;
+    setExporting(true);
+    setStatus("بيجهّز ملف الـPDF النهائي…");
+    try {
+      const bytes = await buildExportPdf({
+        sourceBytes: pdfBytes,
+        selectedPages: Array.from(selected).sort((a, b) => a - b),
+        title: project?.name ?? "مذكرة",
+        accentHex: accent,
+      });
+      downloadPdfBytes(bytes, project?.name ?? "مذكرة");
+      setStatus("اتصدّر ونزل على جهازك.");
+    } catch (e) {
+      setStatus("التصدير وقف: " + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   if (!project) {
     return (
       <div className="flex min-h-screen items-center justify-center text-slate-500" dir="rtl">
@@ -137,13 +162,24 @@ export default function Project() {
           </Link>
           <h1 className="font-semibold text-slate-800">{project.name}</h1>
         </div>
-        <button
-          onClick={onSave}
-          disabled={busy}
-          className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
-        >
-          احفظ
-        </button>
+        <div className="flex items-center gap-2">
+          {pdfBytes && selected.size > 0 && (
+            <button
+              onClick={onExport}
+              disabled={exporting}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {exporting ? "بيتصدّر…" : "تصدير PDF"}
+            </button>
+          )}
+          <button
+            onClick={onSave}
+            disabled={busy}
+            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+          >
+            احفظ
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
