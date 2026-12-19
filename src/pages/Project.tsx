@@ -9,6 +9,7 @@ import {
   type ProjectRow,
 } from "../lib/projects";
 import { supabase } from "../lib/supabase";
+import { WorksheetHeader, WorksheetFooter } from "../components/WorksheetHeader";
 
 export default function Project() {
   const { id } = useParams<{ id: string }>();
@@ -154,6 +155,15 @@ export default function Project() {
 
         {pdfDoc && (
           <>
+            {selected.size > 0 && (
+              <div className="mb-6 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
+                <WorksheetHeader title={project.name} subject="مراجعة نهائية" />
+                <div className="bg-white p-4 text-sm text-slate-600">
+                  معاينة شكل ورقة المذكرة النهائية — {selected.size} صفحة مُختارة
+                </div>
+                <WorksheetFooter page={1} total={Math.max(1, Math.ceil(selected.size / 4))} />
+              </div>
+            )}
             <p className="mb-4 text-sm text-slate-500">
               اختار الصفحات اللي عايزها في المذكرة ({selected.size} من {pdfDoc.numPages})
             </p>
