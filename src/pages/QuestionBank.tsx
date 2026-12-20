@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { addQuestion, deleteQuestion, listQuestions, type QuestionRow } from "../lib/questions";
-import { explainQuestion, type AiExplainResult } from "../lib/ai";
+import { autoTagQuestion, explainQuestion, generateSimilarQuestions, type AiExplainResult } from "../lib/ai";
 
 const difficultyLabel: Record<QuestionRow["difficulty"], string> = {
   easy: "سهل",
@@ -72,6 +72,47 @@ export default function QuestionBank() {
     setExplanations((prev) => ({ ...prev, [q.id]: data }));
   }
 
+  const [tagging, setTagging] = useState(false);
+  const [tagError, setTagError] = useState<string | null>(null);
+
+  async function onAutoTag() {
+    if (!text.trim()) return;
+    setTagging(true);
+    setTagError(null);
+    const { data, error } = await autoTagQuestion(text);
+    setTagging(false);
+    if (error || !data) {
+      setTagError(error ?? "مقدرناش نحدد التصنيف.");
+      return;
+    }
+    setSubject(data.subject);
+    setLesson(data.lesson);
+    setDifficulty(data.difficulty);
+  }
+
+  const [generating, setGenerating] = useState<string | null>(null);
+  const [similar, setSimilar] = useState<Record<string, { text: string; difficulty: string }[]>>({});
+
+  async function onGenerateSimilar(q: QuestionRow) {
+    setGenerating(q.id);
+    setAiErrors((prev) => ({ ...prev, [q.id]: "" }));
+    const { data, error } = await generateSimilarQuestions(q.text, 3);
+    setGenerating(null);
+    if (error || !data) {
+      setAiErrors((prev) => ({ ...prev, [q.id]: error ?? "مقدرناش نولّد أسئلة شبيهة." }));
+      return;
+    }
+    setSimilar((prev) => ({ ...prev, [q.id]: data.questions }));
+  }
+
+  async function onAddSimilar(q: QuestionRow, generated: { text: string; difficulty: string }) {
+    const diffMap: Record<string, QuestionRow["difficulty"]> = { سهل: "easy", متوسط: "medium", صعب: "hard" };
+    const diff = (diffMap[generated.difficulty] ?? (generated.difficulty as QuestionRow["difficulty"])) || "medium";
+    await addQuestion({ subject: q.subject ?? "", lesson: q.lesson ?? "", difficulty: diff, text: generated.text });
+    setSimilar((prev) => ({ ...prev, [q.id]: prev[q.id].filter((s) => s.text !== generated.text) }));
+    refresh();
+  }
+
   return (
     <div className="min-h-screen bg-slate-50" dir="rtl">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
@@ -117,13 +158,24 @@ export default function QuestionBank() {
             className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             rows={3}
           />
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
-          >
-            {saving ? "بيتضاف…" : "+ إضافة"}
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+            >
+              {saving ? "بيتضاف…" : "+ إضافة"}
+            </button>
+            <button
+              type="button"
+              onClick={onAutoTag}
+              disabled={tagging || !text.trim()}
+              className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+            >
+              {tagging ? "بيحدد…" : "✨ صنّف تلقائي بالـ AI"}
+            </button>
+          </div>
+          {tagError && <p className="mt-2 text-xs text-red-600">{tagError}</p>}
         </form>
 
         <input
@@ -162,6 +214,21 @@ export default function QuestionBank() {
                     </div>
                   )}
                   {aiErrors[q.id] && <p className="mt-2 text-xs text-red-600">{aiErrors[q.id]}</p>}
+                  {similar[q.id] && similar[q.id].length > 0 && (
+                    <div className="mt-2 space-y-1 rounded-lg bg-emerald-50 p-2 ring-1 ring-emerald-100">
+                      {similar[q.id].map((s, i) => (
+                        <div key={i} className="flex items-start justify-between gap-2 text-xs text-emerald-900">
+                          <p>{s.text}</p>
+                          <button
+                            onClick={() => onAddSimilar(q, s)}
+                            className="shrink-0 rounded bg-emerald-600 px-2 py-0.5 text-white hover:bg-emerald-700"
+                          >
+                            + ضيفه للبنك
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <button
@@ -170,6 +237,13 @@ export default function QuestionBank() {
                     className="text-xs text-sky-600 hover:underline disabled:opacity-50"
                   >
                     {explaining === q.id ? "بيحلل…" : "✨ اشرح بالـ AI"}
+                  </button>
+                  <button
+                    onClick={() => onGenerateSimilar(q)}
+                    disabled={generating === q.id}
+                    className="text-xs text-emerald-600 hover:underline disabled:opacity-50"
+                  >
+                    {generating === q.id ? "بيولّد…" : "✨ ولّد شبهه"}
                   </button>
                   {q.added_by === user?.id && (
                     <button onClick={() => onDelete(q.id)} className="text-xs text-red-600 hover:underline">
