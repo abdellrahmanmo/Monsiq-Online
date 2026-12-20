@@ -61,6 +61,33 @@ npm run dev
 3. من **Settings → API** خد الـ`Project URL` والـ`anon public key`، وحطهم في
    `.env.local` (محليًا) أو في Environment Variables على Vercel (بعد النشر).
 
+## ميزات الـ AI (شرح الأسئلة + مولّد الانفوجرافيك)
+
+الميزتين دول بيستخدموا [Google Gemini](https://aistudio.google.com) (فيه free
+tier). المفتاح **مش بيتحط في الموقع نفسه** — بيتحط كـ secret على Supabase،
+وفيه Edge Function (`supabase/functions/ai-gateway`) بتستقبل الطلب من الموقع،
+تتأكد إن فيه مستخدم مسجّل دخول، وبعدين تنادي Gemini من السيرفر. ده عشان لو
+حطينا المفتاح في كود الموقع (`VITE_...`) أي حد فاتح الصفحة يقدر ياخده من
+الـJavaScript المنزّل على جهازه ويستخدمه هو، وده بيستهلك الـquota المجانية
+بتاعتك أو يخليها تتقفل.
+
+**خطوات التفعيل (مرة واحدة):**
+
+```bash
+npx supabase login          # هيفتحلك المتصفح تسجّل دخول
+npx supabase link --project-ref <project-ref-بتاعك>   # لاقيها في Settings → General
+npx supabase secrets set GEMINI_API_KEY=مفتاحك-هنا
+npx supabase functions deploy ai-gateway
+```
+
+بعد كده زرار "✨ اشرح بالـ AI" في بنك الأسئلة، وصفحة "✨ انفوجرافيك AI" من
+الداشبورد، هيشتغلوا عادي.
+
+> **ملحوظة:** توليد *صورة* فعلية بالـAI (زي DALL·E/Imagen) محتاج اشتراك مدفوع
+> غالبًا، فمولّد الانفوجرافيك بيولّد **محتوى منظّم** (عنوان + أقسام + نقاط) من
+> Gemini، وبعدين بيرسمه الموقع نفسه كتصميم جاهز قابل للتصدير PDF — مش صورة
+> AI مرسومة. دي أرخص وأسرع وبتشتغل بالمجاني بالكامل.
+
 ## النشر على Vercel
 
 ```bash

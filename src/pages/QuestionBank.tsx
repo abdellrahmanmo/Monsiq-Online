@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { addQuestion, deleteQuestion, listQuestions, type QuestionRow } from "../lib/questions";
+import { explainQuestion, type AiExplainResult } from "../lib/ai";
 
 const difficultyLabel: Record<QuestionRow["difficulty"], string> = {
   easy: "سهل",
@@ -53,6 +54,22 @@ export default function QuestionBank() {
     const { error } = await deleteQuestion(id);
     if (error) setError(error);
     else refresh();
+  }
+
+  const [explaining, setExplaining] = useState<string | null>(null);
+  const [explanations, setExplanations] = useState<Record<string, AiExplainResult>>({});
+  const [aiErrors, setAiErrors] = useState<Record<string, string>>({});
+
+  async function onExplain(q: QuestionRow) {
+    setExplaining(q.id);
+    setAiErrors((prev) => ({ ...prev, [q.id]: "" }));
+    const { data, error } = await explainQuestion(q.text);
+    setExplaining(null);
+    if (error || !data) {
+      setAiErrors((prev) => ({ ...prev, [q.id]: error ?? "مقدرناش نحلل السؤال." }));
+      return;
+    }
+    setExplanations((prev) => ({ ...prev, [q.id]: data }));
   }
 
   return (
@@ -136,12 +153,30 @@ export default function QuestionBank() {
                   <p className="mt-1 text-xs text-slate-400">
                     {q.subject || "—"} · {q.lesson || "—"} · {difficultyLabel[q.difficulty]}
                   </p>
+                  {explanations[q.id] && (
+                    <div className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-900 ring-1 ring-sky-100">
+                      <p className="font-semibold">
+                        {explanations[q.id].topic} · {explanations[q.id].skill} · {explanations[q.id].difficulty}
+                      </p>
+                      <p className="mt-1">{explanations[q.id].explanation}</p>
+                    </div>
+                  )}
+                  {aiErrors[q.id] && <p className="mt-2 text-xs text-red-600">{aiErrors[q.id]}</p>}
                 </div>
-                {q.added_by === user?.id && (
-                  <button onClick={() => onDelete(q.id)} className="shrink-0 text-xs text-red-600 hover:underline">
-                    حذف
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <button
+                    onClick={() => onExplain(q)}
+                    disabled={explaining === q.id}
+                    className="text-xs text-sky-600 hover:underline disabled:opacity-50"
+                  >
+                    {explaining === q.id ? "بيحلل…" : "✨ اشرح بالـ AI"}
                   </button>
-                )}
+                  {q.added_by === user?.id && (
+                    <button onClick={() => onDelete(q.id)} className="text-xs text-red-600 hover:underline">
+                      حذف
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

@@ -44,6 +44,9 @@ export default function Dashboard() {
           <Link to="/image-cleanup" className="font-medium text-sky-600 hover:underline">
             تنظيف الصور
           </Link>
+          <Link to="/infographic" className="font-medium text-sky-600 hover:underline">
+            ✨ انفوجرافيك AI
+          </Link>
           <span>{user?.email}</span>
           <button onClick={() => signOut()} className="text-red-600 hover:underline">
             خروج

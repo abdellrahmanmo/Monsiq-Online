@@ -8,6 +8,7 @@ import Project from "./pages/Project";
 import QuestionBank from "./pages/QuestionBank";
 import ImageCleanup from "./pages/ImageCleanup";
 import Editor from "./pages/Editor";
+import Infographic from "./pages/Infographic";
 
 export default function App() {
   return (
@@ -53,6 +54,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Editor />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/infographic"
+            element={
+              <ProtectedRoute>
+                <Infographic />
               </ProtectedRoute>
             }
           />
