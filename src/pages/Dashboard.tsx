@@ -34,44 +34,40 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
-        <h1 className="text-xl font-bold text-slate-800">منسق</h1>
-        <div className="flex items-center gap-4 text-sm text-slate-500">
-          <Link to="/questions" className="font-medium text-sky-600 hover:underline">
+    <div className="app-shell" dir="rtl">
+      <header className="glass-header">
+        <h1 className="text-xl font-extrabold text-[var(--ink)]">منسّق</h1>
+        <div className="flex items-center gap-5 text-sm text-[var(--ink-soft)]">
+          <Link to="/questions" className="link-accent font-medium">
             بنك الأسئلة
           </Link>
-          <Link to="/image-cleanup" className="font-medium text-sky-600 hover:underline">
+          <Link to="/image-cleanup" className="link-accent font-medium">
             تنظيف الصور
           </Link>
-          <Link to="/infographic" className="font-medium text-sky-600 hover:underline">
+          <Link to="/infographic" className="link-accent font-medium">
             ✨ انفوجرافيك AI
           </Link>
-          <span>{user?.email}</span>
-          <button onClick={() => signOut()} className="text-red-600 hover:underline">
+          <span className="hidden text-[var(--ink-faint)] sm:inline">{user?.email}</span>
+          <button onClick={() => signOut()} className="text-[var(--danger)] hover:underline">
             خروج
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-8">
+      <main className="mx-auto max-w-4xl px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-700">مشاريعك</h2>
-          <button
-            onClick={onNewProject}
-            disabled={creating}
-            className="rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
-          >
+          <h2 className="text-lg font-bold text-[var(--ink)]">مشاريعك</h2>
+          <button onClick={onNewProject} disabled={creating} className="btn-glow px-4 py-2">
             {creating ? "بيتعمل…" : "+ مشروع جديد"}
           </button>
         </div>
 
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && <p className="mb-4 text-sm text-[var(--danger)]">{error}</p>}
 
         {loading ? (
-          <p className="text-slate-500">بيحمّل…</p>
+          <p className="text-[var(--ink-faint)]">بيحمّل…</p>
         ) : projects.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
+          <p className="glass-panel-soft border-dashed p-8 text-center text-[var(--ink-faint)]">
             لسه معملتش أي مشروع. دوس "+ مشروع جديد" وابدأ.
           </p>
         ) : (
@@ -80,10 +76,10 @@ export default function Dashboard() {
               <li key={p.id}>
                 <Link
                   to={`/project/${p.id}`}
-                  className="flex items-center justify-between rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition hover:ring-sky-300"
+                  className="glass-panel flex items-center justify-between p-4 transition hover:border-[var(--accent-a)]"
                 >
-                  <span className="font-medium text-slate-800">{p.name}</span>
-                  <span className="text-xs text-slate-400">
+                  <span className="font-medium text-[var(--ink)]">{p.name}</span>
+                  <span className="text-xs text-[var(--ink-faint)]">
                     {new Date(p.updated_at).toLocaleString("ar-EG")}
                   </span>
                 </Link>

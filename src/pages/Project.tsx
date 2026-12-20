@@ -202,25 +202,25 @@ export default function Project() {
 
   if (!project) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-slate-500" dir="rtl">
+      <div className="flex min-h-screen items-center justify-center text-[var(--ink-faint)]" dir="rtl">
         {status || "بيحمّل…"}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
+    <div className="app-shell" dir="rtl">
+      <header className="glass-header">
         <div className="flex items-center gap-3">
-          <Link to="/" className="text-sky-600 hover:underline">
+          <Link to="/" className="link-accent">
             ← المشاريع
           </Link>
-          <h1 className="font-semibold text-slate-800">{project.name}</h1>
+          <h1 className="font-semibold text-[var(--ink)]">{project.name}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Link
             to={`/project/${project.id}/editor`}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="btn-glass px-4 py-2 text-sm"
           >
             محرر التصميم الحر
           </Link>
@@ -228,7 +228,7 @@ export default function Project() {
             <button
               onClick={onExport}
               disabled={exporting}
-              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="btn-success px-4 py-2 text-sm"
             >
               {exporting ? "بيتصدّر…" : "تصدير PDF"}
             </button>
@@ -236,7 +236,7 @@ export default function Project() {
           <button
             onClick={onSave}
             disabled={busy}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+            className="btn-glow px-4 py-2 text-sm"
           >
             احفظ
           </button>
@@ -244,12 +244,12 @@ export default function Project() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
-        {status && <p className="mb-4 text-sm text-slate-600">{status}</p>}
+        {status && <p className="mb-4 text-sm text-[var(--ink-soft)]">{status}</p>}
 
         {!pdfDoc && (
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-12 text-slate-500 hover:border-sky-400">
+          <label className="glass-panel-soft flex cursor-pointer flex-col items-center justify-center border-dashed p-12 text-[var(--ink-faint)] hover:border-[var(--accent-a)]">
             <span className="mb-2 font-medium">ارفع ملف PDF</span>
-            <span className="text-sm text-slate-400">هيترفع لحسابك على Supabase ويتربط بالمشروع ده</span>
+            <span className="text-sm text-[var(--ink-faint)]">هيترفع لحسابك على Supabase ويتربط بالمشروع ده</span>
             <input type="file" accept="application/pdf" className="hidden" onChange={onUpload} />
           </label>
         )}
@@ -257,29 +257,29 @@ export default function Project() {
         {pdfDoc && (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="text-sm text-slate-500">لون المذكرة:</span>
+              <span className="text-sm text-[var(--ink-faint)]">لون المذكرة:</span>
               {ACCENT_PRESETS.map((p) => (
                 <button
                   key={p.value}
                   title={p.name}
                   onClick={() => setAccent(p.value)}
                   className={`h-7 w-7 rounded-full ring-2 transition ${
-                    accent === p.value ? "ring-slate-700" : "ring-transparent"
+                    accent === p.value ? "ring-[var(--accent-a)]" : "ring-transparent"
                   }`}
                   style={{ background: p.value }}
                 />
               ))}
             </div>
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="text-sm text-slate-500">شكل الغلاف:</span>
+              <span className="text-sm text-[var(--ink-faint)]">شكل الغلاف:</span>
               {TEMPLATE_PRESETS.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setTemplate(t.id)}
                   className={`rounded-full border px-3 py-1 text-xs transition ${
                     template === t.id
-                      ? "border-sky-500 bg-sky-50 text-sky-700"
-                      : "border-slate-300 text-slate-500"
+                      ? "border-[var(--accent-a)] bg-[rgba(94,161,255,0.12)] text-[var(--ink)]"
+                      : "border-[var(--glass-border)] text-[var(--ink-faint)]"
                   }`}
                 >
                   {t.name}
@@ -288,9 +288,9 @@ export default function Project() {
             </div>
 
             {selectedOrder.length > 0 && (
-              <div className="mb-6 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200">
+              <div className="glass-panel mb-6 overflow-hidden p-0">
                 <WorksheetHeader title={project.name} subject="مراجعة نهائية" accent={accent} template={template} />
-                <div className="bg-white p-4 text-sm text-slate-600">
+                <div className="bg-white p-4 text-sm text-[var(--ink-soft)]">
                   معاينة شكل ورقة المذكرة النهائية — {selectedOrder.length} صفحة مُختارة
                 </div>
                 <WorksheetFooter page={1} total={Math.max(1, Math.ceil(selectedOrder.length / 4))} />
@@ -301,27 +301,27 @@ export default function Project() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="دوّر داخل كلام الصفحات (OCR عند الطلب بس)…"
-                className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full max-w-sm glass-input px-3 py-2 text-sm"
               />
               <button
                 onClick={onSearch}
                 disabled={ocrBusy || !search.trim()}
-                className="shrink-0 rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                className="shrink-0 btn-glass px-3 py-2 text-sm disabled:opacity-60"
               >
                 {ocrBusy ? `بيقرا… ${ocrProgress}%` : "دوّر"}
               </button>
               {search.trim() && !ocrBusy && (
-                <span className="text-xs text-slate-500">{matchingPages.size} صفحة فيها الكلمة</span>
+                <span className="text-xs text-[var(--ink-faint)]">{matchingPages.size} صفحة فيها الكلمة</span>
               )}
             </div>
 
-            <p className="mb-2 text-sm text-slate-500">
+            <p className="mb-2 text-sm text-[var(--ink-faint)]">
               اختار الصفحات اللي عايزها في المذكرة ({selectedOrder.length} من {pdfDoc.numPages})
             </p>
 
             {selectedOrder.length > 1 && (
-              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 ring-1 ring-slate-200">
-                <span className="text-xs text-slate-400">اسحب لإعادة الترتيب:</span>
+              <div className="glass-panel mb-4 flex flex-wrap items-center gap-2 p-3">
+                <span className="text-xs text-[var(--ink-faint)]">اسحب لإعادة الترتيب:</span>
                 {selectedOrder.map((p, i) => (
                   <div
                     key={p}
@@ -332,7 +332,7 @@ export default function Project() {
                       if (dragIndex.current !== null && dragIndex.current !== i) reorder(dragIndex.current, i);
                       dragIndex.current = null;
                     }}
-                    className="cursor-move select-none rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700"
+                    className="chip-info cursor-move select-none rounded-full px-3 py-1 text-xs font-medium"
                   >
                     {i + 1}. صفحة {p}
                   </div>
@@ -346,11 +346,11 @@ export default function Project() {
                   key={p}
                   onClick={() => toggle(p)}
                   className={`relative rounded-lg border-2 bg-white p-2 transition ${
-                    selectedOrder.includes(p) ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"
-                  } ${matchingPages.has(p) ? "outline outline-2 outline-amber-400" : ""}`}
+                    selectedOrder.includes(p) ? "border-[var(--accent-a)] ring-2 ring-[rgba(94,161,255,0.35)]" : "border-transparent"
+                  } ${matchingPages.has(p) ? "outline outline-2 outline-[var(--warning)]" : ""}`}
                 >
                   {matchingPages.has(p) && (
-                    <span className="absolute -top-2 -right-2 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute -top-2 -right-2 rounded-full bg-[var(--warning)] px-1.5 py-0.5 text-[10px] font-bold text-[#2b1a00]">
                       ✓
                     </span>
                   )}
@@ -373,7 +373,7 @@ export default function Project() {
                       );
                     })}
                   </div>
-                  <span className="mt-1 block text-xs text-slate-500">
+                  <span className="mt-1 block text-xs text-[var(--ink-faint)]">
                     صفحة {p}
                     {(questionSplits.get(p)?.length ?? 0) > 0 && (
                       <> · {(questionSplits.get(p)?.length ?? 0) + 1} سؤال مُقترَح</>

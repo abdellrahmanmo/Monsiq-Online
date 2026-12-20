@@ -126,30 +126,30 @@ export default function ImageCleanup() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-6 py-4">
-        <Link to="/" className="text-sky-600 hover:underline">
+    <div className="app-shell" dir="rtl">
+      <header className="glass-header justify-start gap-3">
+        <Link to="/" className="link-accent">
           ← المشاريع
         </Link>
-        <h1 className="font-semibold text-slate-800">تنظيف الصور (زي ماسح المستندات)</h1>
+        <h1 className="font-semibold text-[var(--ink)]">تنظيف الصور (زي ماسح المستندات)</h1>
       </header>
 
       <main className="mx-auto max-w-3xl px-6 py-8">
-        <p className="mb-4 text-sm text-slate-500">
+        <p className="mb-4 text-sm text-[var(--ink-faint)]">
           خطوتين: اسحب الزوايا الأربعة لتحيط بحدود الورقة في الصورة (زي أي تطبيق مسح مستندات)،
           وبعدين نظّف التباين. كل المعالجة محليًا جوه المتصفح.
         </p>
 
         {!file && (
-          <label className="mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-8 text-slate-500 hover:border-sky-400">
+          <label className="glass-panel-soft mb-4 flex cursor-pointer flex-col items-center justify-center border-dashed p-8 text-[var(--ink-faint)] hover:border-[var(--accent-a)]">
             <span>ارفع صورة (كتاب اتصوّر بالموبايل مثلًا)</span>
             <input type="file" accept="image/*" className="hidden" onChange={onPick} />
           </label>
         )}
 
         {imgEl && !straightened && (
-          <div className="mb-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-            <p className="mb-2 text-sm font-medium text-slate-700">
+          <div className="glass-panel mb-4 p-4">
+            <p className="mb-2 text-sm font-medium text-[var(--ink)]">
               1) اسحب الزوايا لتحدّد حواف الورقة
             </p>
             <div
@@ -189,7 +189,7 @@ export default function ImageCleanup() {
             </div>
             <button
               onClick={onStraighten}
-              className="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+              className="btn-glow mt-4 px-4 py-2 text-sm"
             >
               تصحيح المنظور
             </button>
@@ -198,21 +198,21 @@ export default function ImageCleanup() {
 
         {straightened && (
           <>
-            <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <div className="glass-panel mb-4 flex flex-wrap items-center gap-4 p-4">
               <button
                 onClick={() => {
                   setStraightened(null);
                   setAfter(null);
                 }}
-                className="text-sm text-slate-500 hover:underline"
+                className="text-sm text-[var(--ink-faint)] hover:underline"
               >
                 ← رجوع للزوايا
               </button>
-              <label className="flex items-center gap-2 text-sm text-slate-600">
+              <label className="flex items-center gap-2 text-sm text-[var(--ink-soft)]">
                 <input type="checkbox" checked={binarize} onChange={(e) => setBinarize(e.target.checked)} />
                 حوّل لأبيض وأسود صريح
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600">
+              <label className="flex items-center gap-2 text-sm text-[var(--ink-soft)]">
                 قوة التباين
                 <input
                   type="range"
@@ -226,33 +226,33 @@ export default function ImageCleanup() {
               <button
                 onClick={onClean}
                 disabled={busy}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+                className="btn-glow px-4 py-2 text-sm"
               >
                 {busy ? "بينظّف…" : "2) نظّف الصورة"}
               </button>
-              {error && <span className="text-sm text-red-600">{error}</span>}
+              {error && <span className="text-sm text-[var(--danger)]">{error}</span>}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-xs text-slate-500">بعد تصحيح المنظور</p>
+                <p className="mb-1 text-xs text-[var(--ink-faint)]">بعد تصحيح المنظور</p>
                 <StraightenedPreview canvas={straightened} />
               </div>
               <div>
-                <p className="mb-1 text-xs text-slate-500">بعد تنظيف التباين</p>
+                <p className="mb-1 text-xs text-[var(--ink-faint)]">بعد تنظيف التباين</p>
                 {after ? (
                   <>
-                    <img src={after} className="w-full rounded-lg ring-1 ring-slate-200" />
+                    <img src={after} className="w-full rounded-lg ring-1 ring-[var(--glass-border)]" />
                     <a
                       href={after}
                       download="صورة-منظفة.png"
-                      className="mt-2 inline-block text-sm font-medium text-sky-600 hover:underline"
+                      className="mt-2 inline-block text-sm font-medium link-accent"
                     >
                       نزّل الصورة
                     </a>
                   </>
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-300 p-8 text-sm text-slate-400">
+                  <div className="glass-panel-soft flex h-full items-center justify-center border-dashed p-8 text-sm text-[var(--ink-faint)]">
                     دوس "نظّف الصورة"
                   </div>
                 )}
@@ -270,7 +270,7 @@ function StraightenedPreview({ canvas }: { canvas: HTMLCanvasElement }) {
   useEffect(() => {
     if (!ref.current) return;
     ref.current.innerHTML = "";
-    canvas.className = "w-full rounded-lg ring-1 ring-slate-200";
+    canvas.className = "w-full rounded-lg ring-1 ring-[var(--glass-border)]";
     ref.current.appendChild(canvas);
   }, [canvas]);
   return <div ref={ref} />;

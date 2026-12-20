@@ -163,23 +163,23 @@ export default function Editor() {
   const selected = active?.elements.find((e) => e.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50" dir="rtl">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
+    <div className="flex h-screen flex-col" dir="rtl">
+      <header className="glass-header">
         <div className="flex items-center gap-3">
-          <Link to={`/project/${id}`} className="text-sky-600 hover:underline">
+          <Link to={`/project/${id}`} className="link-accent">
             ← المشروع
           </Link>
-          <h1 className="font-semibold text-slate-800">محرر التصميم الحر</h1>
+          <h1 className="font-semibold text-[var(--ink)]">محرر التصميم الحر</h1>
         </div>
         <div className="flex items-center gap-2">
-          {status && <span className="text-xs text-slate-500">{status}</span>}
-          <button onClick={onSave} className="rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+          {status && <span className="text-xs text-[var(--ink-faint)]">{status}</span>}
+          <button onClick={onSave} className="btn-glass px-3 py-2 text-sm">
             احفظ التصميم
           </button>
           <button
             onClick={onExport}
             disabled={exporting}
-            className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+            className="btn-success px-3 py-2 text-sm"
           >
             {exporting ? "بيتصدّر…" : "تصدير PDF"}
           </button>
@@ -188,12 +188,12 @@ export default function Editor() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* left sidebar: elements + pages */}
-        <aside className="w-64 overflow-y-auto border-l border-slate-200 bg-white p-3">
-          <button onClick={addText} className="mb-3 w-full rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700">
+        <aside className="glass-panel-soft w-64 shrink-0 overflow-y-auto rounded-none border-y-0 border-r-0 p-3">
+          <button onClick={addText} className="btn-glow mb-3 w-full px-3 py-2 text-sm">
             + نص
           </button>
 
-          <p className="mb-2 text-xs font-semibold text-slate-500">صفحات المشروع (دوس لإضافتها)</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--ink-faint)]">صفحات المشروع (دوس لإضافتها)</p>
           <div className="mb-4 grid grid-cols-2 gap-2">
             {thumbs.map((t) => (
               <button
@@ -203,50 +203,50 @@ export default function Editor() {
                   img.onload = () => addImage(t.src, img.naturalWidth, img.naturalHeight);
                   img.src = t.src;
                 }}
-                className="rounded border border-slate-200 p-1 hover:border-sky-400"
+                className="glass-panel-soft rounded-lg p-1 hover:border-[var(--accent-a)]"
               >
                 <img src={t.src} className="w-full rounded" />
-                <span className="block text-[10px] text-slate-400">صفحة {t.page}</span>
+                <span className="block text-[10px] text-[var(--ink-faint)]">صفحة {t.page}</span>
               </button>
             ))}
           </div>
 
-          <p className="mb-2 text-xs font-semibold text-slate-500">صفحات التصميم</p>
+          <p className="mb-2 text-xs font-semibold text-[var(--ink-faint)]">صفحات التصميم</p>
           <div className="mb-3 flex flex-wrap gap-1">
             {pages.map((_, i) => (
               <button
                 key={i}
                 onClick={() => setActivePage(i)}
-                className={`rounded px-2 py-1 text-xs ${
-                  i === activePage ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600"
+                className={`rounded-lg px-2 py-1 text-xs transition ${
+                  i === activePage ? "bg-gradient-to-br from-[var(--accent-a)] to-[var(--accent-b)] text-[#06101f] font-bold" : "glass-panel-soft text-[var(--ink-soft)]"
                 }`}
               >
                 {i + 1}
               </button>
             ))}
-            <button onClick={addPage} className="rounded bg-slate-100 px-2 py-1 text-xs text-slate-600">
+            <button onClick={addPage} className="glass-panel-soft rounded-lg px-2 py-1 text-xs text-[var(--ink-soft)]">
               +
             </button>
           </div>
 
           {selected && (
-            <div className="rounded-lg border border-slate-200 p-2">
-              <p className="mb-2 text-xs font-semibold text-slate-500">العنصر المختار</p>
+            <div className="glass-panel-soft p-2">
+              <p className="mb-2 text-xs font-semibold text-[var(--ink-faint)]">العنصر المختار</p>
               {selected.type === "text" && (
                 <>
                   <textarea
                     value={selected.text}
                     onChange={(e) => updateElement(selected.id, { text: e.target.value })}
-                    className="mb-2 w-full rounded border border-slate-300 p-1 text-sm"
+                    className="glass-input mb-2 w-full p-1 text-sm"
                     rows={2}
                   />
-                  <label className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+                  <label className="mb-2 flex items-center gap-2 text-xs text-[var(--ink-faint)]">
                     حجم الخط
                     <input
                       type="number"
                       value={selected.fontSize}
                       onChange={(e) => updateElement(selected.id, { fontSize: Number(e.target.value) })}
-                      className="w-16 rounded border border-slate-300 p-1"
+                      className="glass-input w-16 p-1"
                     />
                   </label>
                   <input
@@ -257,7 +257,7 @@ export default function Editor() {
                   />
                 </>
               )}
-              <label className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+              <label className="mb-2 flex items-center gap-2 text-xs text-[var(--ink-faint)]">
                 دوران
                 <input
                   type="range"
@@ -268,7 +268,7 @@ export default function Editor() {
                   className="flex-1"
                 />
               </label>
-              <button onClick={removeSelected} className="w-full rounded bg-red-50 px-2 py-1 text-xs font-medium text-red-600">
+              <button onClick={removeSelected} className="w-full rounded bg-red-50 px-2 py-1 text-xs font-medium text-[var(--danger)]">
                 حذف العنصر
               </button>
             </div>
@@ -276,7 +276,7 @@ export default function Editor() {
         </aside>
 
         {/* canvas */}
-        <main className="flex flex-1 items-center justify-center overflow-auto bg-slate-200 p-8">
+        <main className="flex flex-1 items-center justify-center overflow-auto p-8" style={{ background: "radial-gradient(circle at 50% 30%, rgba(255,255,255,0.03), transparent 60%)" }}>
           <div
             ref={canvasRef}
             className="relative bg-white shadow-lg"

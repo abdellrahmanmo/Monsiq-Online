@@ -26,13 +26,13 @@ export default function Signup() {
 
   if (done) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-center" dir="rtl">
-        <div className="max-w-sm rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-          <h1 className="mb-2 text-xl font-bold text-slate-800">كدا تمام</h1>
-          <p className="mb-6 text-slate-600">
+      <div className="flex min-h-screen items-center justify-center px-4 text-center" dir="rtl">
+        <div className="glass-panel max-w-sm p-8">
+          <h1 className="mb-2 text-xl font-extrabold text-[var(--ink)]">كدا تمام</h1>
+          <p className="mb-6 text-[var(--ink-soft)]">
             لو الإيميل محتاج تأكيد، هيوصلك لينك على {email}. بعد التأكيد تقدر تدخل من صفحة تسجيل الدخول.
           </p>
-          <Link to="/login" className="font-medium text-sky-600 hover:underline">
+          <Link to="/login" className="link-accent font-medium">
             روح لصفحة الدخول
           </Link>
         </div>
@@ -41,50 +41,47 @@ export default function Signup() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4" dir="rtl">
-      <form onSubmit={onSubmit} className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-        <h1 className="mb-6 text-center text-2xl font-bold text-slate-800">حساب جديد · منسق</h1>
+    <div className="flex min-h-screen items-center justify-center px-4" dir="rtl">
+      <form onSubmit={onSubmit} className="glass-panel w-full max-w-sm p-8">
+        <h1 className="mb-1 text-center text-2xl font-extrabold text-[var(--ink)]">حساب جديد</h1>
+        <p className="mb-6 text-center text-sm text-[var(--ink-faint)]">خدك دقيقة واحدة وتبدأ · منسّق</p>
 
-        <label className="mb-1 block text-sm text-slate-600">الاسم</label>
+        <label className="mb-1 block text-sm text-[var(--ink-soft)]">الاسم</label>
         <input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-sky-500"
+          className="glass-input mb-4 w-full px-3 py-2.5"
         />
 
-        <label className="mb-1 block text-sm text-slate-600">البريد الإلكتروني</label>
+        <label className="mb-1 block text-sm text-[var(--ink-soft)]">البريد الإلكتروني</label>
         <input
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-sky-500"
+          className="glass-input mb-4 w-full px-3 py-2.5"
         />
 
-        <label className="mb-1 block text-sm text-slate-600">كلمة المرور</label>
+        <label className="mb-1 block text-sm text-[var(--ink-soft)]">كلمة المرور</label>
         <input
           type="password"
           required
           minLength={6}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-sky-500"
+          className="glass-input mb-4 w-full px-3 py-2.5"
         />
 
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && <p className="mb-4 text-sm text-[var(--danger)]">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-sky-600 px-4 py-2 font-semibold text-white transition hover:bg-sky-700 disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="btn-glow w-full px-4 py-2.5">
           {busy ? "بيتعمل…" : "اعمل حساب"}
         </button>
 
-        <p className="mt-4 text-center text-sm text-slate-500">
+        <p className="mt-4 text-center text-sm text-[var(--ink-faint)]">
           عندك حساب؟{" "}
-          <Link to="/login" className="font-medium text-sky-600 hover:underline">
+          <Link to="/login" className="link-accent font-medium">
             سجّل دخول
           </Link>
         </p>
