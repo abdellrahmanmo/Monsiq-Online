@@ -20,7 +20,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-type Mode = "explain" | "infographic" | "generate_similar" | "auto_tag";
+type Mode = "explain" | "infographic" | "generate_similar" | "auto_tag" | "annotate_image" | "extract_text";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -39,19 +39,26 @@ Deno.serve(async (req: Request) => {
     return json({ error: "لازم تكون مسجّل دخول." }, 401);
   }
 
-  let body: { mode?: Mode; text?: string; count?: number };
+  let body: { mode?: Mode; text?: string; count?: number; image?: string; mimeType?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: "طلب غير صالح." }, 400);
   }
 
-  const { mode, text, count } = body;
-  if (!mode || !text?.trim()) {
-    return json({ error: "ناقص mode أو text." }, 400);
+  const { mode, text, count, image, mimeType } = body;
+
+  const isImageMode = mode === "annotate_image" || mode === "extract_text";
+  if (!mode || (isImageMode && !image) || (!isImageMode && !text?.trim())) {
+    return json({ error: "ناقص mode أو text أو image." }, 400);
   }
 
-  const prompt = buildPrompt(mode, text, count ?? 3);
+  const prompt = isImageMode ? buildImagePrompt(mode) : buildPrompt(mode, text!, count ?? 3);
+
+  const parts: Record<string, unknown>[] = [{ text: prompt }];
+  if (isImageMode && image) {
+    parts.push({ inlineData: { mimeType: mimeType || "image/png", data: image } });
+  }
 
   try {
     const geminiRes = await fetch(
@@ -60,7 +67,7 @@ Deno.serve(async (req: Request) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts }],
           generationConfig: { responseMimeType: "application/json" },
         }),
       }
@@ -107,6 +114,18 @@ function buildPrompt(mode: Mode, text: string, count: number): string {
 اجعل عدد الأقسام بين 3 و5، وكل قسم بين 2 و4 نقاط قصيرة وواضحة ومناسبة للطلاب.
 المحتوى:
 """${text}"""`;
+}
+
+function buildImagePrompt(mode: Mode): string {
+  if (mode === "extract_text") {
+    return `استخرج كل النص الموجود في الصورة دي بالظبط زي ما هو (عربي أو انجليزي)، من غير أي تعليق أو شرح إضافي. ارجع JSON فقط بالشكل:
+{"text": "كل النص المستخرج من الصورة"}`;
+  }
+  // annotate_image: ask Gemini to both understand the image's content AND
+  // locate a few key regions in it, so the client can draw numbered
+  // callout markers directly on the image (like an annotated screenshot).
+  return `أنت مصمم تعليمي. اتأمل الصورة دي (ممكن تكون لقطة شاشة من برنامج، رسم توضيحي، أو صفحة من كتاب) واشرحها كانفوجرافيك تفاعلي. حدد من 3 لـ7 عناصر أو مناطق مهمة في الصورة واشرح كل واحد منهم باختصار شديد (جملة واحدة قصيرة). لازم تحدد مكان كل عنصر في الصورة بإحداثيات بالبيكسل النسبي (من 0 لـ 1000 في الاتجاهين) بالشكل [ymin, xmin, ymax, xmax] زي ما الصورة فعلا بتوريه. ارجع JSON فقط بالشكل:
+{"title": "عنوان قصير لموضوع الصورة", "callouts": [{"label": "اسم قصير للعنصر", "explanation": "شرح جملة واحدة", "box": [ymin, xmin, ymax, xmax]}]}`;
 }
 
 function json(obj: unknown, status = 200) {
