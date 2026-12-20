@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Project from "./pages/Project";
 import QuestionBank from "./pages/QuestionBank";
 import ImageCleanup from "./pages/ImageCleanup";
+import Editor from "./pages/Editor";
 
 export default function App() {
   return (
@@ -44,6 +45,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ImageCleanup />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/project/:id/editor"
+            element={
+              <ProtectedRoute>
+                <Editor />
               </ProtectedRoute>
             }
           />

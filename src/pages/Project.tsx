@@ -218,6 +218,12 @@ export default function Project() {
           <h1 className="font-semibold text-slate-800">{project.name}</h1>
         </div>
         <div className="flex items-center gap-2">
+          <Link
+            to={`/project/${project.id}/editor`}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            محرر التصميم الحر
+          </Link>
           {pdfBytes && selectedOrder.length > 0 && (
             <button
               onClick={onExport}
