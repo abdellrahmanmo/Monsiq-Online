@@ -9,6 +9,7 @@ import QuestionBank from "./pages/QuestionBank";
 import ImageCleanup from "./pages/ImageCleanup";
 import Editor from "./pages/Editor";
 import Infographic from "./pages/Infographic";
+import Slides from "./pages/Slides";
 
 export default function App() {
   return (
@@ -62,6 +63,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Infographic />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/slides"
+            element={
+              <ProtectedRoute>
+                <Slides />
               </ProtectedRoute>
             }
           />

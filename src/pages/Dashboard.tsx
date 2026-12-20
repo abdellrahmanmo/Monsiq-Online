@@ -47,6 +47,9 @@ export default function Dashboard() {
           <Link to="/infographic" className="link-accent font-medium">
             ✨ انفوجرافيك AI
           </Link>
+          <Link to="/slides" className="link-accent font-medium">
+            اسلايدات
+          </Link>
           <span className="hidden text-[var(--ink-faint)] sm:inline">{user?.email}</span>
           <button onClick={() => signOut()} className="text-[var(--danger)] hover:underline">
             خروج

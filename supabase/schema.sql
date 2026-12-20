@@ -2,6 +2,15 @@
 -- Run this once in your project's SQL editor (Supabase dashboard -> SQL editor -> New query).
 -- Safe to re-run: every statement either creates-if-missing or replaces.
 
+-- IMPORTANT: Row Level Security policies alone are NOT enough — Postgres
+-- also requires the base GRANT privileges on a table for a role before RLS
+-- even gets a chance to filter rows. Without these, every request fails
+-- with "permission denied for table ..." even though the RLS policies
+-- below are completely correct. (This bit most Supabase projects by
+-- default, so it's included explicitly here rather than assumed.)
+grant usage on schema public to authenticated, anon;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- ───────────────────────── profiles ─────────────────────────
 -- One row per signed-up teacher. Created automatically on signup by the
 -- trigger below — the app never has to write to this table directly.
@@ -12,6 +21,7 @@ create table if not exists public.profiles (
 );
 
 alter table public.profiles enable row level security;
+grant select, update on public.profiles to authenticated;
 
 drop policy if exists "profiles are readable by their owner" on public.profiles;
 create policy "profiles are readable by their owner"
@@ -26,7 +36,7 @@ create policy "profiles are editable by their owner"
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
-security definer set search_path = public
+security definer set search_path = public, pg_temp
 as $$
 begin
   insert into public.profiles (id, display_name)
@@ -34,6 +44,12 @@ begin
   return new;
 end;
 $$;
+
+-- This only needs to run as the auth.users insert trigger (as postgres).
+-- It's SECURITY DEFINER, so without this it would also be directly
+-- callable over the API by anyone via /rest/v1/rpc/handle_new_user —
+-- needless exposure of a privileged function.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
@@ -58,6 +74,7 @@ create table if not exists public.projects (
 create index if not exists projects_owner_idx on public.projects(owner);
 
 alter table public.projects enable row level security;
+grant select, insert, update, delete on public.projects to authenticated;
 
 drop policy if exists "projects are managed by their owner" on public.projects;
 create policy "projects are managed by their owner"
@@ -66,7 +83,9 @@ create policy "projects are managed by their owner"
   with check (auth.uid() = owner);
 
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = public, pg_temp
+as $$
 begin
   new.updated_at = now();
   return new;
@@ -98,6 +117,7 @@ create index if not exists questions_subject_idx on public.questions(subject);
 create index if not exists questions_lesson_idx on public.questions(lesson);
 
 alter table public.questions enable row level security;
+grant select, insert, update, delete on public.questions to authenticated;
 
 drop policy if exists "questions are readable by any signed-in teacher" on public.questions;
 create policy "questions are readable by any signed-in teacher"
